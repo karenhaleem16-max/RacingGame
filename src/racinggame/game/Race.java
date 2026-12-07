@@ -1,0 +1,171 @@
+package racinggame.game;
+
+import java.util.List;
+import racinggame.model.Vehicle;
+import racinggame.track.Checkpoint;
+import racinggame.track.Track;
+import racinggame.track.TrackObject;
+
+public class Race {
+
+    public static final double DT = 0.016;            
+    private static final double CAR_RADIUS = 25;      
+    private static final double CAR_CONTACT = 60;     
+
+    private Track track;
+    private Vehicle[] cars = new Vehicle[2];
+    private double[] safeX = new double[2];
+    private double[] safeY = new double[2];
+    private double[] prevX = new double[2];
+    private double[] prevY = new double[2];
+
+    private int totalLaps;
+    private double countdown = 3.0;
+    private double raceTime;
+    private boolean finished;
+    private int winnerIndex = -1;
+
+    public Race(Vehicle car1, Vehicle car2, int totalLaps) {
+        this.track = new Track();
+        this.cars[0] = car1;
+        this.cars[1] = car2;
+        this.totalLaps = totalLaps;
+        for (int i = 0; i < 2; i++) {
+            cars[i].resetForRace(track.getStartX(i), track.getStartY(i), track.getStartHeading());
+            safeX[i] = track.getStartX(i);
+            safeY[i] = track.getStartY(i);
+            prevX[i] = track.getStartX(i);
+            prevY[i] = track.getStartY(i);
+        }
+    }
+
+      public void update(boolean[] keys1, boolean[] keys2) {
+        if (finished) {
+            return;
+        }
+        if (countdown > 0) {
+            countdown = countdown - DT;
+            if (countdown < 0) {
+                countdown = 0;
+            }
+            return;
+        }
+
+        raceTime = raceTime + DT;
+
+        for (int i = 0; i < 2; i++) {
+            prevX[i] = cars[i].getX();
+            prevY[i] = cars[i].getY();
+        }
+
+        drive(cars[0], keys1);
+        drive(cars[1], keys2);
+        handleCarCollision();
+
+        for (int i = 0; i < 2; i++) {
+            handleWalls(i);
+            handleObjects(i);
+            handleProgress(cars[i]);
+            if (cars[i].getLap() >= totalLaps && winnerIndex < 0) {
+                winnerIndex = i;
+                finished = true;
+            }
+        }
+    }
+
+    private void drive(Vehicle car, boolean[] k) {
+        if (car.isControlLocked()) {
+            car.slide();
+        } else {
+            if (k[0]) {
+                car.accelerate();
+            } else if (k[1]) {
+                car.brake();
+            } else {
+                car.coast();
+            }
+            if (k[2]) {
+                car.steerLeft();
+            }
+            if (k[3]) {
+                car.steerRight();
+            }
+        }
+        car.update();
+    }
+    private void handleCarCollision() {
+        Vehicle a = cars[0];
+        Vehicle b = cars[1];
+        double dx = b.getX() - a.getX();
+        double dy = b.getY() - a.getY();
+        double distance = Math.sqrt(dx * dx + dy * dy);
+
+        if (distance < CAR_CONTACT) {
+            if (distance < 0.001) {
+                dx = 1;
+                dy = 0;
+                distance = 1;
+            }
+            double nx = dx / distance;
+            double ny = dy / distance;
+            double push = (CAR_CONTACT - distance) / 2;
+            a.setPosition(a.getX() - nx * push, a.getY() - ny * push);
+            b.setPosition(b.getX() + nx * push, b.getY() + ny * push);
+            a.scaleSpeed(0.85);
+            b.scaleSpeed(0.85);
+        }
+    }
+    private void handleWalls(int i) {
+        Vehicle car = cars[i];
+        if (carIsOnRoad(car)) {
+            safeX[i] = car.getX();
+            safeY[i] = car.getY();
+        } else {
+            car.setPosition(safeX[i], safeY[i]);
+            car.setSpeed(-car.getSpeed() * 0.3);
+        }
+    }
+    private boolean carIsOnRoad(Vehicle car) {
+        double x = car.getX();
+        double y = car.getY();
+        return track.isOnRoad(x + CAR_RADIUS, y)
+                && track.isOnRoad(x - CAR_RADIUS, y)
+                && track.isOnRoad(x, y + CAR_RADIUS)
+                && track.isOnRoad(x, y - CAR_RADIUS);
+    }
+
+   
+    private void handleObjects(int i) {
+        Vehicle car = cars[i];
+        for (TrackObject object : track.getObjects()) {
+            if (object.touches(car)) {
+                object.applyEffect(car);
+                if (object.isSolid()) {
+                    car.setPosition(prevX[i], prevY[i]);
+                    car.scaleSpeed(0.5);
+                }
+            }
+        }
+    }
+
+    
+    private void handleProgress(Vehicle car) {
+        List<Checkpoint> list = track.getCheckpoints();
+        int index = car.getCheckpointIndex();
+        if (index < list.size()) {
+            if (list.get(index).contains(car.getX(), car.getY())) {
+                car.advanceCheckpoint();
+            }
+        } else if (track.getFinishLine().contains(car.getX(), car.getY())) {
+            car.completeLap();
+        }
+    }
+
+    public Track getTrack() { return track; }
+    public Vehicle getCar(int index) { return cars[index]; }
+    public int getTotalLaps() { return totalLaps; }
+    public double getCountdown() { return countdown; }
+    public double getRaceTime() { return raceTime; }
+    public boolean isFinished() { return finished; }
+    public int getWinnerIndex() { return winnerIndex; }
+}
