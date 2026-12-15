@@ -38,7 +38,6 @@ public class Race {
             prevY[i] = track.getStartY(i);
         }
     }
-
       public void update(boolean[] keys1, boolean[] keys2) {
         if (finished) {
             return;
@@ -50,18 +49,15 @@ public class Race {
             }
             return;
         }
-
         raceTime = raceTime + DT;
 
         for (int i = 0; i < 2; i++) {
             prevX[i] = cars[i].getX();
             prevY[i] = cars[i].getY();
         }
-
         drive(cars[0], keys1);
         drive(cars[1], keys2);
         handleCarCollision();
-
         for (int i = 0; i < 2; i++) {
             handleWalls(i);
             handleObjects(i);
@@ -72,7 +68,6 @@ public class Race {
             }
         }
     }
-
     private void drive(Vehicle car, boolean[] k) {
         if (car.isControlLocked()) {
             car.slide();
@@ -133,8 +128,6 @@ public class Race {
                 && track.isOnRoad(x, y + CAR_RADIUS)
                 && track.isOnRoad(x, y - CAR_RADIUS);
     }
-
-   
     private void handleObjects(int i) {
         Vehicle car = cars[i];
         for (TrackObject object : track.getObjects()) {
@@ -147,8 +140,6 @@ public class Race {
             }
         }
     }
-
-    
     private void handleProgress(Vehicle car) {
         List<Checkpoint> list = track.getCheckpoints();
         int index = car.getCheckpointIndex();
@@ -160,12 +151,24 @@ public class Race {
             car.completeLap();
         }
     }
-
-    public Track getTrack() { return track; }
-    public Vehicle getCar(int index) { return cars[index]; }
-    public int getTotalLaps() { return totalLaps; }
-    public double getCountdown() { return countdown; }
-    public double getRaceTime() { return raceTime; }
-    public boolean isFinished() { return finished; }
-    public int getWinnerIndex() { return winnerIndex; }
+    public Track getTrack() {
+        return track;
+    }
+    public Vehicle getCar(int index) {
+        return cars[index]; 
+    }
+    public int getTotalLaps() { 
+        return totalLaps;
+    }
+    public double getCountdown() { 
+        return countdown; }
+    public double getRaceTime() { 
+        return raceTime; 
+    }
+    public boolean isFinished() { 
+        return finished; 
+    }
+    public int getWinnerIndex() { 
+        return winnerIndex; 
+    }
 }

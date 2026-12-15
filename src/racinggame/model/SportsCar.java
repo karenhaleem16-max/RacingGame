@@ -8,7 +8,6 @@ package racinggame.model;
  *
  * @author Karen Haleem
  */
-
 public class SportsCar extends Vehicle {
 
     public SportsCar() {
@@ -18,7 +17,12 @@ public class SportsCar extends Vehicle {
     @Override
     public void onCollision() {
         scaleSpeed(0.7);
-        loseControl(0.6);   // loses more control after a hit
+        loseControl(0.6);
+    }
+
+    @Override
+    public double getBumpFactor() {
+        return 0.7;
     }
 
     @Override
@@ -31,5 +35,3 @@ public class SportsCar extends Vehicle {
         return "sportscar.png";
     }
 }
-    
-

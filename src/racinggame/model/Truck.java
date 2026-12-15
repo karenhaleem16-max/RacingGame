@@ -8,7 +8,6 @@ package racinggame.model;
  *
  * @author Karen Haleem
  */
-
 public class Truck extends Vehicle {
 
     public Truck() {
@@ -17,7 +16,12 @@ public class Truck extends Vehicle {
 
     @Override
     public void onCollision() {
-        scaleSpeed(0.92);   // obstacles slow it down much less
+        scaleSpeed(0.92);
+    }
+
+    @Override
+    public double getBumpFactor() {
+        return 0.85;
     }
 
     @Override
@@ -30,4 +34,3 @@ public class Truck extends Vehicle {
         return "truck.png";
     }
 }
-

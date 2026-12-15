@@ -18,24 +18,21 @@ public abstract class TrackObject {
         this.width = width;
         this.height = height;
     }
-
-    
     public abstract void applyEffect(Vehicle v);
-
-    
     public abstract String getKind();
-
-    
     public boolean isSolid() {
         return false;
     }
-
-    public boolean touches(Vehicle v) {
-        return active
-                && v.getX() > x - VEHICLE_RADIUS && v.getX() < x + width + VEHICLE_RADIUS
-                && v.getY() > y - VEHICLE_RADIUS && v.getY() < y + height + VEHICLE_RADIUS;
+    public double getReach() {
+        return VEHICLE_RADIUS;
     }
 
+    public boolean touches(Vehicle v) {
+        double reach = getReach();
+        return active
+                && v.getX() > x - reach && v.getX() < x + width + reach
+                && v.getY() > y - reach && v.getY() < y + height + reach;
+    }
     public double getX() { return x; }
     public double getY() { return y; }
     public double getWidth() { return width; }

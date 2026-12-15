@@ -10,9 +10,12 @@ public class OilSpill extends TrackObject {
 
     @Override
     public void applyEffect(Vehicle v) {
-        v.slipOnOil(1.0);  
+        v.slipOnOil(2.0);  
     }
-
+    @Override
+    public double getReach() {
+        return 35;
+    }
     @Override
     public String getKind() {
         return "OIL";

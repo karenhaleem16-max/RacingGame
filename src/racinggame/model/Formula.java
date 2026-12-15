@@ -21,6 +21,11 @@ public class Formula extends Vehicle {
     }
 
     @Override
+    public double getBumpFactor() {
+        return 0.65;
+    }
+
+    @Override
     public String getSpecialEffect() {
         return "Very fast, but a hit costs speed and a little control";
     }
@@ -30,4 +35,3 @@ public class Formula extends Vehicle {
         return "formula.png";
     }
 }
-

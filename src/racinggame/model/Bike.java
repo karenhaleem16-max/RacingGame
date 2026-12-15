@@ -17,7 +17,12 @@ public class Bike extends Vehicle {
 
     @Override
     public void onCollision() {
-        scaleSpeed(0.45);  
+        scaleSpeed(0.45);
+    }
+
+    @Override
+    public double getBumpFactor() {
+        return 0.5;
     }
 
     @Override

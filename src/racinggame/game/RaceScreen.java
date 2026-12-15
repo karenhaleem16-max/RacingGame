@@ -25,12 +25,11 @@ import racinggame.ui.SelectScreen;
 
 public class RaceScreen {
 
-    private static final double VIEW_W = 498;    
+    private static final double VIEW_W = 498;
     private static final double VIEW_H = 600;
     private static final double SCENE_W = 1000;
 
-    
-    private static final double SPLIT_DISTANCE = 900;
+    private static final double SPLIT_DISTANCE = 1000000;
     private static final double JOIN_DISTANCE = 650;
 
     private Stage stage;
@@ -49,8 +48,8 @@ public class RaceScreen {
     private Rectangle clip1;
     private Rectangle clip2;
     private Rectangle divider;
-    private boolean together = true;     
-   
+    private boolean together = true;
+
     private VBox[] huds = new VBox[2];
     private Label[] nameLabels = new Label[2];
     private Label[] lapLabels = new Label[2];
@@ -68,7 +67,6 @@ public class RaceScreen {
     private Label totalTimeLabel = new Label();
     private boolean endShown = false;
 
-   
     private boolean[] wasBoosting = new boolean[2];
     private boolean[] wasLocked = new boolean[2];
     private boolean[] wasHit = new boolean[2];
@@ -87,7 +85,6 @@ public class RaceScreen {
         views[0] = new WorldView(race.getTrack(), car1, car2);
         views[1] = new WorldView(race.getTrack(), car1, car2);
 
-       
         clip1 = new Rectangle(SCENE_W, VIEW_H);
         clip2 = new Rectangle(VIEW_W, VIEW_H);
         viewport1 = makeViewport(views[0], clip1, 0);
@@ -99,14 +96,12 @@ public class RaceScreen {
         huds[0] = makeHud(0, "PLAYER 1", "#ff1744", 8);
         huds[1] = makeHud(1, "PLAYER 2", "#2979ff", SCENE_W - 190);
 
-       
         timerLabel.setPrefWidth(140);
         timerLabel.setAlignment(Pos.CENTER);
         timerLabel.setLayoutX((SCENE_W - 140) / 2);
         timerLabel.setStyle("-fx-background-color: black; -fx-text-fill: white;"
                 + "-fx-font-size: 22px; -fx-font-weight: bold; -fx-padding: 4;");
 
-        
         countdownLabel.setPrefWidth(SCENE_W);
         countdownLabel.setAlignment(Pos.CENTER);
         countdownLabel.setLayoutY(130);
@@ -114,7 +109,6 @@ public class RaceScreen {
         countdownLabel.setStyle("-fx-text-fill: white; -fx-font-size: 120px; -fx-font-weight: bold;");
         countdownLabel.setEffect(new DropShadow(20, Color.BLACK));
 
-        
         controlsLabel.setPrefWidth(SCENE_W);
         controlsLabel.setAlignment(Pos.CENTER);
         controlsLabel.setLayoutY(330);
@@ -138,7 +132,6 @@ public class RaceScreen {
 
         arrangeScreens();
 
-       
         loop = new AnimationTimer() {
             @Override
             public void handle(long now) {
@@ -146,13 +139,11 @@ public class RaceScreen {
                     lastTime = now;
                     return;
                 }
-               
                 extraTime = extraTime + (now - lastTime) / 1000000000.0;
                 lastTime = now;
                 if (extraTime > 0.25) {
                     extraTime = 0.25;
                 }
-                
                 while (extraTime >= Race.DT) {
                     race.update(getKeys(KeyCode.W, KeyCode.S, KeyCode.A, KeyCode.D),
                             getKeys(KeyCode.UP, KeyCode.DOWN, KeyCode.LEFT, KeyCode.RIGHT));
@@ -171,7 +162,6 @@ public class RaceScreen {
         return scene;
     }
 
-    
     private Pane makeViewport(WorldView view, Rectangle clip, double x) {
         Pane viewport = new Pane(view.getWorld());
         viewport.setPrefSize(clip.getWidth(), VIEW_H);
@@ -181,7 +171,6 @@ public class RaceScreen {
         return viewport;
     }
 
-    
     private boolean[] getKeys(KeyCode forward, KeyCode back, KeyCode left, KeyCode right) {
         boolean[] keys = new boolean[4];
         keys[0] = pressedKeys.contains(forward);
@@ -220,7 +209,6 @@ public class RaceScreen {
         return hud;
     }
 
-   
     private HBox makeLegend() {
         Rectangle barrier = new Rectangle(24, 12, Color.web("#e53935"));
         barrier.setStroke(Color.WHITE);
@@ -236,7 +224,7 @@ public class RaceScreen {
         oil.setStroke(Color.web("#7e57c2"));
         oil.setStrokeWidth(2);
 
-        HBox pill = new HBox(8, barrier, bricks, legendText("BARRIER / BRICKS = blocks the road"),
+        HBox pill = new HBox(8, barrier, bricks, legendText("RED BARRIER = speed bump / BRICKS = blocks the road"),
                 pad, legendText("BLUE PAD = speed boost " + Boost.DURATION + " sec"),
                 oil, legendText("OIL = no control"));
         pill.setAlignment(Pos.CENTER);
@@ -257,7 +245,6 @@ public class RaceScreen {
         return label;
     }
 
-   
     private void makeEndBox() {
         Label title = new Label("WINNER!");
         title.setStyle("-fx-text-fill: gold; -fx-font-size: 44px; -fx-font-weight: bold;");
@@ -302,7 +289,6 @@ public class RaceScreen {
         endBox.setVisible(false);
     }
 
-    
     private void chooseScreenMode() {
         double dx = race.getCar(0).getX() - race.getCar(1).getX();
         double dy = race.getCar(0).getY() - race.getCar(1).getY();
@@ -315,7 +301,6 @@ public class RaceScreen {
         }
     }
 
-   
     private void arrangeScreens() {
         if (together) {
             viewport1.setPrefSize(SCENE_W, VIEW_H);
@@ -334,12 +319,10 @@ public class RaceScreen {
         }
     }
 
-    
     private void refresh() {
         chooseScreenMode();
         arrangeScreens();
 
-       
         if (together) {
             views[0].update(race, true, 0, SCENE_W / 2, VIEW_H / 2);
             views[1].update(race, true, 1, SCENE_W / 2, VIEW_H / 2);
@@ -348,7 +331,6 @@ public class RaceScreen {
             views[1].update(race, false, 1, VIEW_W / 2, VIEW_H * 0.68);
         }
 
-        
         int totalCheckpoints = race.getTrack().getCheckpoints().size();
         for (int i = 0; i < 2; i++) {
             Vehicle v = race.getCar(i);
@@ -369,7 +351,6 @@ public class RaceScreen {
             speedLabels[i].setText(Math.round(Math.abs(v.getSpeed()) * 25) + " km/h");
             speedBars[i].setProgress(Math.min(1.0, Math.abs(v.getSpeed()) / (v.getMaxSpeed() * Vehicle.BOOST_FACTOR)));
 
-            
             Sounds.updateEngine(i, Math.abs(v.getSpeed()) / v.getMaxSpeed());
             if (v.isBoosting() && !wasBoosting[i]) {
                 Sounds.play("boost.wav");
@@ -388,8 +369,8 @@ public class RaceScreen {
                 statusLabels[i].setText("BOOST!");
             } else if (v.isControlLocked()) {
                 statusLabels[i].setText("NO CONTROL!");
-            } else if (v.isHit()) {
-                statusLabels[i].setText("HIT! SLOWER");
+            } else if (v.isSlowed()) {
+                statusLabels[i].setText("SLOWING DOWN");
             } else {
                 statusLabels[i].setText(" ");
             }
@@ -397,7 +378,6 @@ public class RaceScreen {
 
         timerLabel.setText(formatTime(race.getRaceTime()));
 
-       
         if (race.getCountdown() > 0) {
             int number = (int) Math.ceil(race.getCountdown());
             countdownLabel.setText(String.valueOf(number));
@@ -420,7 +400,6 @@ public class RaceScreen {
             controlsLabel.setVisible(false);
         }
 
-       
         if (race.isFinished() && !endShown) {
             endShown = true;
             Sounds.stopEngines();
@@ -434,7 +413,6 @@ public class RaceScreen {
         }
     }
 
-   
     private String formatTime(double t) {
         int minutes = (int) (t / 60);
         double seconds = t - minutes * 60;
