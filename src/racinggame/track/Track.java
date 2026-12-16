@@ -61,8 +61,15 @@ public class Track {
     }
 
     public boolean isOnRoad(double x, double y) {
-        return insideRounded(x, y, OUTER_LEFT, OUTER_TOP, OUTER_RIGHT, OUTER_BOTTOM, OUTER_RADIUS)
-                && !insideRounded(x, y, INNER_LEFT, INNER_TOP, INNER_RIGHT, INNER_BOTTOM, INNER_RADIUS);
+        return isOnRoad(x, y, 0);
+    }
+
+    // margin keeps the point this far away from both walls (e.g. the painted kerb's width)
+    public boolean isOnRoad(double x, double y, double margin) {
+        return insideRounded(x, y, OUTER_LEFT + margin, OUTER_TOP + margin,
+                        OUTER_RIGHT - margin, OUTER_BOTTOM - margin, OUTER_RADIUS - margin)
+                && !insideRounded(x, y, INNER_LEFT - margin, INNER_TOP - margin,
+                        INNER_RIGHT + margin, INNER_BOTTOM + margin, INNER_RADIUS + margin);
     }
 
     private boolean insideRounded(double x, double y, double l, double t, double r, double b, double radius) {

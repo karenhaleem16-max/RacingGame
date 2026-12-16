@@ -9,7 +9,11 @@ import racinggame.track.TrackObject;
 public class Race {
 
     public static final double DT = 0.016;            
-    private static final double CAR_RADIUS = 25;      
+    // Wall hitbox: a box the size of the visible car, turned with the car.
+    private static final double HALF_LENGTH = 38;
+    private static final double HALF_WIDTH = 16;
+    private static final double WALL_MARGIN = 8;      // the painted kerb reaches this far onto the road
+    private static final double WALL_SCRAPE = 0.985;  // speed kept per frame while sliding along a wall
     private static final double CAR_CONTACT = 60;     
 
     private Track track;
@@ -18,6 +22,8 @@ public class Race {
     private double[] safeY = new double[2];
     private double[] prevX = new double[2];
     private double[] prevY = new double[2];
+    private double[] safeHeading = new double[2];
+    private double[] prevHeading = new double[2];
 
     private int totalLaps;
     private double countdown = 3.0;
@@ -36,6 +42,8 @@ public class Race {
             safeY[i] = track.getStartY(i);
             prevX[i] = track.getStartX(i);
             prevY[i] = track.getStartY(i);
+            safeHeading[i] = track.getStartHeading();
+            prevHeading[i] = track.getStartHeading();
         }
     }
       public void update(boolean[] keys1, boolean[] keys2) {
@@ -54,6 +62,7 @@ public class Race {
         for (int i = 0; i < 2; i++) {
             prevX[i] = cars[i].getX();
             prevY[i] = cars[i].getY();
+            prevHeading[i] = cars[i].getHeading();
         }
         drive(cars[0], keys1);
         drive(cars[1], keys2);
@@ -112,22 +121,58 @@ public class Race {
     }
     private void handleWalls(int i) {
         Vehicle car = cars[i];
-        if (carIsOnRoad(car)) {
-            safeX[i] = car.getX();
-            safeY[i] = car.getY();
-        } else {
-            car.setPosition(safeX[i], safeY[i]);
-            car.setSpeed(-car.getSpeed() * 0.3);
-        }
-    }
-    private boolean carIsOnRoad(Vehicle car) {
         double x = car.getX();
         double y = car.getY();
-        return track.isOnRoad(x + CAR_RADIUS, y)
-                && track.isOnRoad(x - CAR_RADIUS, y)
-                && track.isOnRoad(x, y + CAR_RADIUS)
-                && track.isOnRoad(x, y - CAR_RADIUS);
+        double heading = car.getHeading();
+
+        if (!fitsOnRoad(x, y, heading)) {
+            // Glancing hit: keep the part of the move that runs along the wall and scrape off a little speed.
+            boolean keepX = fitsOnRoad(x, prevY[i], heading);
+            boolean keepY = fitsOnRoad(prevX[i], y, heading);
+            if (keepX && (!keepY || Math.abs(x - prevX[i]) >= Math.abs(y - prevY[i]))) {
+                car.setPosition(x, prevY[i]);
+                car.scaleSpeed(WALL_SCRAPE);
+            } else if (keepY) {
+                car.setPosition(prevX[i], y);
+                car.scaleSpeed(WALL_SCRAPE);
+            } else if (fitsOnRoad(prevX[i], prevY[i], prevHeading[i])) {
+                // Head-on hit: back to where it was, bouncing off the wall.
+                car.setPosition(prevX[i], prevY[i]);
+                car.setHeading(prevHeading[i]);
+                car.setSpeed(-car.getSpeed() * 0.3);
+            } else {
+                car.setPosition(safeX[i], safeY[i]);
+                car.setHeading(safeHeading[i]);
+                car.setSpeed(-car.getSpeed() * 0.3);
+            }
+        }
+        safeX[i] = car.getX();
+        safeY[i] = car.getY();
+        safeHeading[i] = car.getHeading();
     }
+
+    // True when the car's corners and the middle of its sides all stay clear of the walls.
+    private boolean fitsOnRoad(double x, double y, double heading) {
+        double angle = Math.toRadians(heading);
+        double fx = Math.cos(angle);
+        double fy = Math.sin(angle);
+        double sx = -fy;
+        double sy = fx;
+        double[][] points = {
+            {HALF_LENGTH, HALF_WIDTH}, {HALF_LENGTH, -HALF_WIDTH},
+            {-HALF_LENGTH, HALF_WIDTH}, {-HALF_LENGTH, -HALF_WIDTH},
+            {0, HALF_WIDTH}, {0, -HALF_WIDTH}
+        };
+        for (double[] p : points) {
+            double px = x + fx * p[0] + sx * p[1];
+            double py = y + fy * p[0] + sy * p[1];
+            if (!track.isOnRoad(px, py, WALL_MARGIN)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private void handleObjects(int i) {
         Vehicle car = cars[i];
         for (TrackObject object : track.getObjects()) {
