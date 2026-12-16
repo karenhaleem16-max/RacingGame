@@ -154,7 +154,7 @@ public class RaceScreen {
         };
         loop.start();
 
-        Sounds.playMusic("race_music.mp3", 0.4);
+        Sounds.playMusic("menu_music.mp3", 0.4);
         Sounds.startEngines();
     }
 
