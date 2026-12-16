@@ -151,6 +151,29 @@ public class Race {
             car.completeLap();
         }
     }
+    // How far a car has got: laps, then checkpoints, then closeness to its next checkpoint.
+    private double getProgress(int index) {
+        Vehicle car = cars[index];
+        List<Checkpoint> list = track.getCheckpoints();
+        int next = car.getCheckpointIndex();
+        Checkpoint target = next < list.size() ? list.get(next) : track.getFinishLine();
+        double dx = target.getX() + target.getWidth() / 2 - car.getX();
+        double dy = target.getY() + target.getHeight() / 2 - car.getY();
+        double distance = Math.sqrt(dx * dx + dy * dy);
+        return car.getLap() * (list.size() + 1) + next - distance / 10000.0;
+    }
+
+    // 1 if this player is currently leading, 2 otherwise.
+    public int getPosition(int index) {
+        if (finished) {
+            return index == winnerIndex ? 1 : 2;
+        }
+        double mine = getProgress(index);
+        double other = getProgress(1 - index);
+        boolean leading = index == 0 ? mine >= other : mine > other;
+        return leading ? 1 : 2;
+    }
+
     public Track getTrack() {
         return track;
     }

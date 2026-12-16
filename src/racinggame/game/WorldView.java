@@ -134,16 +134,41 @@ public class WorldView {
         middle.setStroke(Color.web("#ffffff", 0.6));
         middle.setStrokeWidth(6);
         middle.getStrokeDashArray().addAll(40.0, 40.0);
-        Rectangle island = roundedRect(Track.INNER_LEFT, Track.INNER_TOP,
+        world.getChildren().add(grass);
+        // mowed-grass stripes
+        for (double sx = 0; sx < Track.WIDTH; sx += 160) {
+            Rectangle stripe = new Rectangle(sx, 0, 80, Track.HEIGHT);
+            stripe.setFill(Color.web("#388e3c"));
+            world.getChildren().add(stripe);
+        }
+        world.getChildren().add(road);
+        world.getChildren().add(middle);
+        Rectangle islandBase = roundedRect(Track.INNER_LEFT, Track.INNER_TOP,
                 Track.INNER_RIGHT, Track.INNER_BOTTOM, Track.INNER_RADIUS);
-        island.setFill(Color.web("#2e7d32"));
-        world.getChildren().addAll(grass, road, middle, island);
+        islandBase.setFill(Color.web("#2e7d32"));
+        world.getChildren().add(islandBase);
+        for (double sx = Track.INNER_LEFT; sx < Track.INNER_RIGHT; sx += 160) {
+            Rectangle stripe = new Rectangle(sx, Track.INNER_TOP, 80, Track.INNER_BOTTOM - Track.INNER_TOP);
+            stripe.setFill(Color.web("#388e3c"));
+            stripe.setClip(roundedRect(Track.INNER_LEFT, Track.INNER_TOP,
+                    Track.INNER_RIGHT, Track.INNER_BOTTOM, Track.INNER_RADIUS));
+            world.getChildren().add(stripe);
+        }
         drawArrow(950, 1370, 0);
         drawArrow(2170, 1100, -90);
         drawArrow(1550, 230, 180);
         drawArrow(230, 800, 90);
         drawWall(Track.OUTER_LEFT, Track.OUTER_TOP, Track.OUTER_RIGHT, Track.OUTER_BOTTOM, Track.OUTER_RADIUS);
         drawWall(Track.INNER_LEFT, Track.INNER_TOP, Track.INNER_RIGHT, Track.INNER_BOTTOM, Track.INNER_RADIUS);
+        // start grid boxes, one per player
+        for (int p = 0; p < 2; p++) {
+            Rectangle box = new Rectangle(track.getStartX(p) - 60, track.getStartY(p) - 32, 120, 64);
+            box.setFill(Color.TRANSPARENT);
+            box.setStroke(Color.web("#ffffff", 0.8));
+            box.setStrokeWidth(5);
+            box.getStrokeDashArray().addAll(30.0, 14.0);
+            world.getChildren().add(box);
+        }
         Checkpoint line = track.getFinishLine();
         int columns = (int) (line.getWidth() / 10);
         int rows = (int) (line.getHeight() / 10);
@@ -323,6 +348,7 @@ public class WorldView {
         color.setHue(car.getColorHue());
         color.setSaturation(car.getColorSaturation());
         color.setBrightness(car.getColorBrightness());
+        color.setInput(new DropShadow(18, 6, 6, Color.web("#000000", 0.6)));   // shadow under the car
         view.setEffect(color);
 
         return view;
