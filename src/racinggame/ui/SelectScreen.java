@@ -14,6 +14,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
+import javafx.scene.shape.Rectangle;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 import racinggame.game.RaceScreen;
@@ -72,8 +73,7 @@ public class SelectScreen {
             int laps = lapsBox.getValue();
             RaceScreen race = new RaceScreen(stage, p1.getVehicle(), p2.getVehicle(), laps);
             stage.setScene(race.getScene());
-            stage.sizeToScene();
-            stage.centerOnScreen();
+            fitWindow(stage);
         });
 
         HBox startBar = new HBox(20, lapsLabel, lapsBox, start);
@@ -86,7 +86,17 @@ public class SelectScreen {
                 p1.getInfoBox(), p2.getInfoBox(), startBar);
 
         StackPane root = new StackPane(background, layer);
-        scene = new Scene(root, W, H);
+        root.setClip(new Rectangle(W, H));
+        scene = new Scene(FitToWindow.wrap(root, W, H), W, H);
+    }
+
+    // Resize the window to the new screen's size, unless the player maximized it
+    // or went full screen (the screen then scales itself to fill the window).
+    public static void fitWindow(Stage stage) {
+        if (!stage.isMaximized() && !stage.isFullScreen()) {
+            stage.sizeToScene();
+            stage.centerOnScreen();
+        }
     }
 
     public Scene getScene() {

@@ -44,7 +44,7 @@ public class Track {
         objects.add(new Obstacle(900, 1400, 70, 70, "BRICKS"));
         objects.add(new Obstacle(800, 150, 70, 70, "BRICKS"));
         objects.add(new Obstacle(2200, 700, 70, 70, "BRICKS"));
-        objects.add(new Obstacle(200, 850, 70, 70, "BRICKS"));
+        objects.add(new Obstacle(110, 850, 70, 70, "BRICKS"));
 
        
         objects.add(new Boost(1650, 1290));
@@ -53,10 +53,11 @@ public class Track {
         objects.add(new Boost(200, 600));
 
         
-        objects.add(new OilSpill(1300, 1290));
-        objects.add(new OilSpill(2140, 400));
-        objects.add(new OilSpill(500, 200));
-        objects.add(new OilSpill(210, 1100));
+        // each oil spill sits on one side of the road so there is a clear lane past it
+        objects.add(new OilSpill(1300, 1270));
+        objects.add(new OilSpill(2060, 400));
+        objects.add(new OilSpill(500, 120));
+        objects.add(new OilSpill(120, 1100));
     }
 
     public boolean isOnRoad(double x, double y) {

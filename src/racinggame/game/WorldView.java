@@ -49,6 +49,7 @@ public class WorldView {
     private double camX;
     private double camY;
     private double camZoom = ZOOM_ALL;
+    private double fitZoom = ZOOM_ALL;
     private double camRot;
     private double camScreenX;
     private double camScreenY;
@@ -401,7 +402,7 @@ public class WorldView {
         if (together) {
             targetX = Track.WIDTH / 2;
             targetY = Track.HEIGHT / 2;
-            targetZoom = ZOOM_ALL;
+            targetZoom = fitZoom;
             targetRot = 0;
         } else {
             Vehicle self = race.getCar(player);
@@ -464,6 +465,11 @@ public class WorldView {
         rotation.setAngle(camRot);
         shift.setX(camScreenX);
         shift.setY(camScreenY);
+    }
+
+    // zoom used for the whole-track view, so the track fills the area it is drawn in
+    public void setFitZoom(double fitZoom) {
+        this.fitZoom = fitZoom;
     }
 
     public Pane getWorld() {

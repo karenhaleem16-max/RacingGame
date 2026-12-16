@@ -5,12 +5,11 @@ public abstract class Vehicle {
     public static final double BOOST_FACTOR = 1.7;
 
     private static final double DT = 0.016;
-    private static final double OIL_SAFE_TIME = 0.4;
+    private static final double OIL_SAFE_TIME = 1.5;
     private static final double WHEEL_BASE = 60;
     private static final double BUMP_SLOW_TIME = 1.5;
     private static final double BUMP_DECEL = 0.045;
     private static final double BUMP_RECOVER = 0.006;
-    private static final double SLIDE_SPIN = 0.9;
 
     private String name;
     private double x;
@@ -65,9 +64,9 @@ public abstract class Vehicle {
         speed = speed * 0.98;
     }
 
+    // No steering while sliding: the car keeps moving in the direction it was facing.
     public void slide() {
         speed = speed * 0.99;
-        heading = heading + slideSide * SLIDE_SPIN;
     }
 
     public void steerLeft() {

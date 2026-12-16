@@ -21,16 +21,21 @@ import javafx.scene.shape.Rectangle;
 import javafx.stage.Stage;
 import racinggame.model.Vehicle;
 import racinggame.track.Boost;
+import racinggame.track.Track;
+import racinggame.ui.FitToWindow;
 import racinggame.ui.SelectScreen;
 
 public class RaceScreen {
 
-    private static final double VIEW_W = 498;
-    private static final double VIEW_H = 600;
-    private static final double SCENE_W = 1000;
-
-    private static final double SPLIT_DISTANCE = 1000000;
-    private static final double JOIN_DISTANCE = 650;
+    // Layout (design size; FitToWindow scales it to the window):
+    // [P1 HUD column] [track area] [P2 HUD column], with the timer and legend in a bar below.
+    // Nothing is drawn on top of the track, so the HUD can never hide a car.
+    private static final double HUD_W = 190;
+    private static final double TRACK_W = 900;
+    private static final double TRACK_H = 600;
+    private static final double BAR_H = 44;
+    private static final double SCENE_W = HUD_W * 2 + TRACK_W;
+    private static final double SCENE_H = TRACK_H + BAR_H;
 
     private Stage stage;
     private Vehicle car1;
@@ -42,13 +47,7 @@ public class RaceScreen {
     private AnimationTimer loop;
     private Set<KeyCode> pressedKeys = new HashSet<>();
 
-    private WorldView[] views = new WorldView[2];
-    private Pane viewport1;
-    private Pane viewport2;
-    private Rectangle clip1;
-    private Rectangle clip2;
-    private Rectangle divider;
-    private boolean together = true;
+    private WorldView view;
 
     private VBox[] huds = new VBox[2];
     private Label[] nameLabels = new Label[2];
@@ -82,23 +81,15 @@ public class RaceScreen {
         this.laps = laps;
 
         race = new Race(car1, car2, laps);
-        views[0] = new WorldView(race.getTrack(), car1, car2);
-        views[1] = new WorldView(race.getTrack(), car1, car2);
-
-        clip1 = new Rectangle(SCENE_W, VIEW_H);
-        clip2 = new Rectangle(VIEW_W, VIEW_H);
-        viewport1 = makeViewport(views[0], clip1, 0);
-        viewport2 = makeViewport(views[1], clip2, VIEW_W + 4);
-
-        divider = new Rectangle(VIEW_W, 0, 4, VIEW_H);
-        divider.setFill(Color.web("#0b0f1a"));
+        view = new WorldView(race.getTrack(), car1, car2);
+        view.setFitZoom(Math.min(TRACK_W / Track.WIDTH, TRACK_H / Track.HEIGHT));
+        Pane trackArea = makeTrackArea(view);
 
         huds[0] = makeHud(0, "PLAYER 1", "#ff1744", 8);
-        huds[1] = makeHud(1, "PLAYER 2", "#2979ff", SCENE_W - 190);
+        huds[1] = makeHud(1, "PLAYER 2", "#2979ff", HUD_W + TRACK_W + 8);
 
         timerLabel.setPrefWidth(140);
         timerLabel.setAlignment(Pos.CENTER);
-        timerLabel.setLayoutX((SCENE_W - 140) / 2);
         timerLabel.setStyle("-fx-background-color: black; -fx-text-fill: white;"
                 + "-fx-font-size: 22px; -fx-font-weight: bold; -fx-padding: 4;");
 
@@ -118,9 +109,10 @@ public class RaceScreen {
 
         makeEndBox();
 
-        Pane root = new Pane(viewport1, viewport2, divider, huds[0], huds[1],
-                timerLabel, makeLegend(), controlsLabel, countdownLabel, endBox);
-        scene = new Scene(root, SCENE_W, VIEW_H);
+        Pane content = new Pane(trackArea, huds[0], huds[1], makeBottomBar(),
+                controlsLabel, countdownLabel, endBox);
+        content.setStyle("-fx-background-color: #0b0f1a;");
+        scene = new Scene(FitToWindow.wrap(content, SCENE_W, SCENE_H), SCENE_W, SCENE_H);
 
         scene.setOnKeyPressed(e -> {
             pressedKeys.add(e.getCode());
@@ -129,8 +121,6 @@ public class RaceScreen {
             }
         });
         scene.setOnKeyReleased(e -> pressedKeys.remove(e.getCode()));
-
-        arrangeScreens();
 
         loop = new AnimationTimer() {
             @Override
@@ -162,13 +152,15 @@ public class RaceScreen {
         return scene;
     }
 
-    private Pane makeViewport(WorldView view, Rectangle clip, double x) {
-        Pane viewport = new Pane(view.getWorld());
-        viewport.setPrefSize(clip.getWidth(), VIEW_H);
-        viewport.setLayoutX(x);
-        viewport.setStyle("-fx-background-color: #2e7d32;");
-        viewport.setClip(clip);
-        return viewport;
+    private Pane makeTrackArea(WorldView view) {
+        Pane area = new Pane(view.getWorld());
+        area.setMinSize(TRACK_W, TRACK_H);
+        area.setPrefSize(TRACK_W, TRACK_H);
+        area.setMaxSize(TRACK_W, TRACK_H);
+        area.setLayoutX(HUD_W);
+        area.setStyle("-fx-background-color: #2e7d32;");
+        area.setClip(new Rectangle(TRACK_W, TRACK_H));
+        return area;
     }
 
     private boolean[] getKeys(KeyCode forward, KeyCode back, KeyCode left, KeyCode right) {
@@ -201,6 +193,7 @@ public class RaceScreen {
         VBox hud = new VBox(3, titleLabel, nameLabels[i], lapLabels[i], checkpointLabels[i],
                 speedLabels[i], speedBars[i], statusLabels[i]);
         hud.setPadding(new Insets(8, 12, 8, 12));
+        hud.setPrefWidth(HUD_W - 16);
         hud.setStyle("-fx-background-color: rgba(0,0,0,0.6); -fx-border-color: " + color + ";"
                 + "-fx-border-width: 2;");
         hud.setLayoutX(x);
@@ -209,7 +202,7 @@ public class RaceScreen {
         return hud;
     }
 
-    private HBox makeLegend() {
+    private HBox makeBottomBar() {
         Rectangle barrier = new Rectangle(24, 12, Color.web("#e53935"));
         barrier.setStroke(Color.WHITE);
 
@@ -231,10 +224,10 @@ public class RaceScreen {
         pill.setPadding(new Insets(6, 14, 6, 14));
         pill.setStyle("-fx-background-color: rgba(0,0,0,0.7); -fx-background-radius: 10;");
 
-        HBox row = new HBox(pill);
+        HBox row = new HBox(20, timerLabel, pill);
         row.setAlignment(Pos.CENTER);
-        row.setPrefWidth(SCENE_W);
-        row.setLayoutY(VIEW_H - 38);
+        row.setPrefSize(SCENE_W, BAR_H);
+        row.setLayoutY(TRACK_H);
         row.setMouseTransparent(true);
         return row;
     }
@@ -271,8 +264,7 @@ public class RaceScreen {
             Sounds.playMusic("menu_music.mp3", 0.5);
             SelectScreen select = new SelectScreen(stage);
             stage.setScene(select.getScene());
-            stage.sizeToScene();
-            stage.centerOnScreen();
+            SelectScreen.fitWindow(stage);
         });
 
         HBox buttons = new HBox(15, restart, menu);
@@ -289,47 +281,8 @@ public class RaceScreen {
         endBox.setVisible(false);
     }
 
-    private void chooseScreenMode() {
-        double dx = race.getCar(0).getX() - race.getCar(1).getX();
-        double dy = race.getCar(0).getY() - race.getCar(1).getY();
-        double distance = Math.sqrt(dx * dx + dy * dy);
-
-        if (together && distance > SPLIT_DISTANCE) {
-            together = false;
-        } else if (!together && distance < JOIN_DISTANCE) {
-            together = true;
-        }
-    }
-
-    private void arrangeScreens() {
-        if (together) {
-            viewport1.setPrefSize(SCENE_W, VIEW_H);
-            clip1.setWidth(SCENE_W);
-            viewport2.setVisible(false);
-            divider.setVisible(false);
-            huds[1].setLayoutX(SCENE_W - 190);
-            timerLabel.setLayoutY(8);
-        } else {
-            viewport1.setPrefSize(VIEW_W, VIEW_H);
-            clip1.setWidth(VIEW_W);
-            viewport2.setVisible(true);
-            divider.setVisible(true);
-            huds[1].setLayoutX(VIEW_W + 12);
-            timerLabel.setLayoutY(VIEW_H - 78);
-        }
-    }
-
     private void refresh() {
-        chooseScreenMode();
-        arrangeScreens();
-
-        if (together) {
-            views[0].update(race, true, 0, SCENE_W / 2, VIEW_H / 2);
-            views[1].update(race, true, 1, SCENE_W / 2, VIEW_H / 2);
-        } else {
-            views[0].update(race, false, 0, VIEW_W / 2, VIEW_H * 0.68);
-            views[1].update(race, false, 1, VIEW_W / 2, VIEW_H * 0.68);
-        }
+        view.update(race, true, 0, TRACK_W / 2, TRACK_H / 2);
 
         int totalCheckpoints = race.getTrack().getCheckpoints().size();
         for (int i = 0; i < 2; i++) {
