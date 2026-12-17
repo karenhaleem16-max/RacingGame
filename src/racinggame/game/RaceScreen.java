@@ -37,9 +37,6 @@ import racinggame.ui.SelectScreen;
 
 public class RaceScreen {
 
-    // Layout (design size; FitToWindow scales it to the window):
-    // [P1 HUD column] [track area] [P2 HUD column], with the timer and legend in a bar below.
-    // Nothing is drawn on top of the track, so the HUD can never hide a car.
     private static final double HUD_W = 190;
     private static final double TRACK_W = 900;
     private static final double TRACK_H = 600;
@@ -71,6 +68,7 @@ public class RaceScreen {
     private Rectangle[] speedFills = new Rectangle[2];
     private Circle[][] checkpointDots = new Circle[2][];
     private String[] lastStatus = {"", ""};
+    private int[] lastDots = {-1, -1};
 
     private Label timerLabel = new Label("0:00.0");
     private Label countdownLabel = new Label();
@@ -101,14 +99,14 @@ public class RaceScreen {
         view = new WorldView(race.getTrack(), car1, car2);
         view.setFitZoom(Math.min(TRACK_W / Track.WIDTH, TRACK_H / Track.HEIGHT));
 
-        // soft neon glow around the track
         Rectangle trackGlow = new Rectangle(HUD_W, 0, TRACK_W, TRACK_H);
         trackGlow.setFill(Color.web("#2e7d32"));
         trackGlow.setEffect(new DropShadow(30, Color.web("#7c4dff")));
+        trackGlow.setCache(true);
         Pane trackArea = makeTrackArea(view);
 
-        VBox hud1 = makeHud(0, car1, 8);
-        VBox hud2 = makeHud(1, car2, HUD_W + TRACK_W + 8);
+        Pane hud1 = makeHud(0, car1, 8);
+        Pane hud2 = makeHud(1, car2, HUD_W + TRACK_W + 8);
         VBox keys1 = makeControlsCard(0, new String[]{"W", "A", "S", "D"}, 8);
         VBox keys2 = makeControlsCard(1, new String[]{"↑", "←", "↓", "→"}, HUD_W + TRACK_W + 8);
 
@@ -203,15 +201,13 @@ public class RaceScreen {
         return region;
     }
 
-    private VBox makeHud(int i, Vehicle car, double x) {
+    private Pane makeHud(int i, Vehicle car, double x) {
         String color = PLAYER_COLORS[i];
 
-        // header: player name and race position
         positionLabels[i] = text("1ST", "#1a0f3d", 13);
         HBox header = new HBox(text("PLAYER " + (i + 1), color, 17), spacer(), positionLabels[i]);
         header.setAlignment(Pos.CENTER_LEFT);
 
-        // the chosen car, in the chosen colour
         ImageView carImage = new ImageView(new Image(
                 getClass().getResourceAsStream("/racinggame/images/show_" + car.getImageName())));
         carImage.setFitWidth(140);
@@ -226,11 +222,9 @@ public class RaceScreen {
         HBox nameRow = new HBox(name);
         nameRow.setAlignment(Pos.CENTER);
 
-        // lap counter
         lapLabels[i] = text("1/" + laps, "white", 30);
         VBox lapBox = new VBox(-4, text("LAP", "#b39ddb", 11), lapLabels[i]);
 
-        // one dot per checkpoint, plus a last one for the finish line
         int total = race.getTrack().getCheckpoints().size();
         checkpointDots[i] = new Circle[total + 1];
         HBox dots = new HBox(5);
@@ -244,7 +238,6 @@ public class RaceScreen {
         }
         VBox checkpointBox = new VBox(3, text("CHECKPOINTS", "#b39ddb", 11), dots);
 
-        // speed: big number and a green-to-red bar
         speedLabels[i] = text("0", "white", 30);
         HBox speedRow = new HBox(4, speedLabels[i], text("km/h", "#b39ddb", 12));
         speedRow.setAlignment(Pos.BASELINE_LEFT);
@@ -260,7 +253,6 @@ public class RaceScreen {
         Pane bar = new Pane(barBack, speedFills[i]);
         VBox speedBox = new VBox(2, text("SPEED", "#b39ddb", 11), speedRow, bar);
 
-        // BOOST! / NO CONTROL! / SLOWING DOWN pill
         statusLabels[i] = new Label();
         statusLabels[i].setVisible(false);
         HBox statusRow = new HBox(statusLabels[i]);
@@ -271,11 +263,21 @@ public class RaceScreen {
         hud.setPadding(new Insets(10, 12, 10, 12));
         hud.setPrefWidth(HUD_W - 16);
         hud.setStyle(CARD_STYLE + color + ";");
-        hud.setEffect(new DropShadow(18, Color.web(color, 0.8)));
-        hud.setLayoutX(x);
-        hud.setLayoutY(10);
-        hud.setMouseTransparent(true);
-        return hud;
+
+        Rectangle glow = new Rectangle();
+        glow.widthProperty().bind(hud.widthProperty());
+        glow.heightProperty().bind(hud.heightProperty());
+        glow.setArcWidth(28);
+        glow.setArcHeight(28);
+        glow.setFill(Color.BLACK);
+        glow.setEffect(new DropShadow(18, Color.web(color, 0.8)));
+        glow.setCache(true);
+
+        Pane holder = new Pane(glow, hud);
+        holder.setLayoutX(x);
+        holder.setLayoutY(10);
+        holder.setMouseTransparent(true);
+        return holder;
     }
 
     private Label keyCap(String key, String color) {
@@ -288,7 +290,6 @@ public class RaceScreen {
         return cap;
     }
 
-    // keys = up, left, down, right
     private VBox makeControlsCard(int i, String[] keys, double x) {
         String color = PLAYER_COLORS[i];
         HBox top = new HBox(keyCap(keys[0], color));
@@ -441,12 +442,16 @@ public class RaceScreen {
             boolean done = v.getLap() >= laps;
             lapLabels[i].setText(done ? "DONE" : (v.getLap() + 1) + "/" + laps);
 
-            for (int d = 0; d <= totalCheckpoints; d++) {
-                boolean passed = done || d < v.getCheckpointIndex();
-                boolean next = !done && d == v.getCheckpointIndex();
-                Color fill = passed ? Color.web(d == totalCheckpoints ? "white" : color)
-                        : next ? Color.web(color, 0.35) : Color.TRANSPARENT;
-                checkpointDots[i][d].setFill(fill);
+            int dotsKey = done ? 1000 : v.getCheckpointIndex();
+            if (dotsKey != lastDots[i]) {
+                lastDots[i] = dotsKey;
+                for (int d = 0; d <= totalCheckpoints; d++) {
+                    boolean passed = done || d < v.getCheckpointIndex();
+                    boolean next = !done && d == v.getCheckpointIndex();
+                    Color fill = passed ? Color.web(d == totalCheckpoints ? "white" : color)
+                            : next ? Color.web(color, 0.35) : Color.TRANSPARENT;
+                    checkpointDots[i][d].setFill(fill);
+                }
             }
 
             if (race.getPosition(i) == 1) {

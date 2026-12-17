@@ -2,6 +2,7 @@ package racinggame.game;
 
 import java.util.ArrayList;
 import java.util.List;
+import javafx.scene.CacheHint;
 import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.effect.ColorAdjust;
@@ -24,28 +25,26 @@ import racinggame.track.Checkpoint;
 import racinggame.track.Track;
 import racinggame.track.TrackObject;
 
-
 public class WorldView {
 
     private static final boolean ROTATE_CAMERA = true;
     private static final double CAMERA_LAG = 0.06;
     private static final boolean SHOW_CHECKPOINTS = false;
-    private static final double ZOOM_ALL = 0.37;     
-    private static final double ZOOM_FOLLOW = 0.8;   
+    private static final double ZOOM_ALL = 0.37;
+    private static final double ZOOM_FOLLOW = 0.8;
     private static final double CAR_WIDTH = 100;
-    private static final double EASE = 0.15;         
+    private static final double EASE = 0.15;
     private static final int EASE_FRAMES = 25;
 
     private Track track;
     private Pane world = new Pane();
+    private Group trackLayer = new Group();
 
-    
     private Translate shift = new Translate();
     private Scale zoom = new Scale(ZOOM_ALL, ZOOM_ALL);
     private Rotate rotation = new Rotate();
     private Translate move = new Translate();
 
-    
     private double camX;
     private double camY;
     private double camZoom = ZOOM_ALL;
@@ -61,7 +60,6 @@ public class WorldView {
     private ImageView[] carViews = new ImageView[2];
     private Circle[] rings = new Circle[2];
 
-   
     private Group[] flames = new Group[2];
     private Polygon[] flameOuter = new Polygon[2];
     private Polygon[] flameInner = new Polygon[2];
@@ -70,13 +68,15 @@ public class WorldView {
 
     public WorldView(Track track, Vehicle car1, Vehicle car2) {
         this.track = track;
+        world.getChildren().add(trackLayer);
         drawTrack();
+        trackLayer.setCache(true);
+        trackLayer.setCacheHint(CacheHint.QUALITY);
         drawObjects();
 
         carViews[0] = makeCar(car1);
         carViews[1] = makeCar(car2);
 
-        
         rings[0] = makeRing("#ff1744");
         rings[1] = makeRing("#2979ff");
 
@@ -94,7 +94,6 @@ public class WorldView {
         return rect;
     }
 
-    
     private void drawWall(double left, double top, double right, double bottom, double radius) {
         Rectangle red = roundedRect(left, top, right, bottom, radius);
         red.setFill(Color.TRANSPARENT);
@@ -107,26 +106,34 @@ public class WorldView {
         white.setStrokeWidth(16);
         white.getStrokeDashArray().addAll(40.0, 40.0);
 
-        world.getChildren().addAll(red, white);
+        trackLayer.getChildren().addAll(red, white);
     }
 
-   
-    
     private void drawArrow(double x, double y, double angle) {
         Polygon arrow = new Polygon(-80, -30, 10, -30, 10, -70, 80, 0, 10, 70, 10, 30, -80, 30);
         arrow.setFill(Color.web("#ffffff", 0.5));
         arrow.setTranslateX(x);
         arrow.setTranslateY(y);
         arrow.setRotate(angle);
-        world.getChildren().add(arrow);
+        trackLayer.getChildren().add(arrow);
     }
 
     private void drawTrack() {
         Rectangle grass = new Rectangle(0, 0, Track.WIDTH, Track.HEIGHT);
         grass.setFill(Color.web("#2e7d32"));
+        trackLayer.getChildren().add(grass);
+
+        for (double sx = 0; sx < Track.WIDTH; sx += 160) {
+            Rectangle stripe = new Rectangle(sx, 0, 80, Track.HEIGHT);
+            stripe.setFill(Color.web("#388e3c"));
+            trackLayer.getChildren().add(stripe);
+        }
+
         Rectangle road = roundedRect(Track.OUTER_LEFT, Track.OUTER_TOP,
                 Track.OUTER_RIGHT, Track.OUTER_BOTTOM, Track.OUTER_RADIUS);
         road.setFill(Color.web("#37474f"));
+        trackLayer.getChildren().add(road);
+
         double half = (Track.INNER_LEFT - Track.OUTER_LEFT) / 2;
         Rectangle middle = roundedRect(Track.OUTER_LEFT + half, Track.OUTER_TOP + half,
                 Track.OUTER_RIGHT - half, Track.OUTER_BOTTOM - half, Track.INNER_RADIUS + half);
@@ -134,41 +141,40 @@ public class WorldView {
         middle.setStroke(Color.web("#ffffff", 0.6));
         middle.setStrokeWidth(6);
         middle.getStrokeDashArray().addAll(40.0, 40.0);
-        world.getChildren().add(grass);
-        // mowed-grass stripes
-        for (double sx = 0; sx < Track.WIDTH; sx += 160) {
-            Rectangle stripe = new Rectangle(sx, 0, 80, Track.HEIGHT);
-            stripe.setFill(Color.web("#388e3c"));
-            world.getChildren().add(stripe);
-        }
-        world.getChildren().add(road);
-        world.getChildren().add(middle);
+        trackLayer.getChildren().add(middle);
+
         Rectangle islandBase = roundedRect(Track.INNER_LEFT, Track.INNER_TOP,
                 Track.INNER_RIGHT, Track.INNER_BOTTOM, Track.INNER_RADIUS);
         islandBase.setFill(Color.web("#2e7d32"));
-        world.getChildren().add(islandBase);
+        trackLayer.getChildren().add(islandBase);
+
+        Group islandStripes = new Group();
         for (double sx = Track.INNER_LEFT; sx < Track.INNER_RIGHT; sx += 160) {
             Rectangle stripe = new Rectangle(sx, Track.INNER_TOP, 80, Track.INNER_BOTTOM - Track.INNER_TOP);
             stripe.setFill(Color.web("#388e3c"));
-            stripe.setClip(roundedRect(Track.INNER_LEFT, Track.INNER_TOP,
-                    Track.INNER_RIGHT, Track.INNER_BOTTOM, Track.INNER_RADIUS));
-            world.getChildren().add(stripe);
+            islandStripes.getChildren().add(stripe);
         }
+        islandStripes.setClip(roundedRect(Track.INNER_LEFT, Track.INNER_TOP,
+                Track.INNER_RIGHT, Track.INNER_BOTTOM, Track.INNER_RADIUS));
+        trackLayer.getChildren().add(islandStripes);
+
         drawArrow(950, 1370, 0);
         drawArrow(2170, 1100, -90);
         drawArrow(1550, 230, 180);
         drawArrow(230, 800, 90);
+
         drawWall(Track.OUTER_LEFT, Track.OUTER_TOP, Track.OUTER_RIGHT, Track.OUTER_BOTTOM, Track.OUTER_RADIUS);
         drawWall(Track.INNER_LEFT, Track.INNER_TOP, Track.INNER_RIGHT, Track.INNER_BOTTOM, Track.INNER_RADIUS);
-        // start grid boxes, one per player
+
         for (int p = 0; p < 2; p++) {
             Rectangle box = new Rectangle(track.getStartX(p) - 60, track.getStartY(p) - 32, 120, 64);
             box.setFill(Color.TRANSPARENT);
             box.setStroke(Color.web("#ffffff", 0.8));
             box.setStrokeWidth(5);
             box.getStrokeDashArray().addAll(30.0, 14.0);
-            world.getChildren().add(box);
+            trackLayer.getChildren().add(box);
         }
+
         Checkpoint line = track.getFinishLine();
         int columns = (int) (line.getWidth() / 10);
         int rows = (int) (line.getHeight() / 10);
@@ -180,9 +186,10 @@ public class WorldView {
                 } else {
                     square.setFill(Color.BLACK);
                 }
-                world.getChildren().add(square);
+                trackLayer.getChildren().add(square);
             }
         }
+
         if (SHOW_CHECKPOINTS) {
             int number = 1;
             for (Checkpoint c : track.getCheckpoints()) {
@@ -194,7 +201,7 @@ public class WorldView {
                 label.setFont(Font.font(60));
                 label.setFill(Color.BLACK);
 
-                world.getChildren().addAll(box, label);
+                trackLayer.getChildren().addAll(box, label);
                 number = number + 1;
             }
         }
@@ -212,6 +219,8 @@ public class WorldView {
             } else {
                 node = makeOil(object);
             }
+            node.setCache(true);
+            node.setCacheHint(CacheHint.QUALITY);
             objectNodes.add(node);
             world.getChildren().add(node);
         }
@@ -254,7 +263,6 @@ public class WorldView {
         return barrier;
     }
 
-   
     private Group makeBricks(TrackObject object) {
         double x = object.getX();
         double y = object.getY();
@@ -290,7 +298,6 @@ public class WorldView {
         return bricks;
     }
 
-    
     private Group makeBoostPad(TrackObject object) {
         double cx = object.getX() + object.getWidth() / 2;
         double cy = object.getY() + object.getHeight() / 2;
@@ -317,7 +324,6 @@ public class WorldView {
         return boost;
     }
 
-   
     private Group makeOil(TrackObject object) {
         double cx = object.getX() + object.getWidth() / 2;
         double cy = object.getY() + object.getHeight() / 2;
@@ -343,12 +349,11 @@ public class WorldView {
         view.setPreserveRatio(true);
         view.setFitWidth(CAR_WIDTH);
 
-       
         ColorAdjust color = new ColorAdjust();
         color.setHue(car.getColorHue());
         color.setSaturation(car.getColorSaturation());
         color.setBrightness(car.getColorBrightness());
-        color.setInput(new DropShadow(18, 6, 6, Color.web("#000000", 0.6)));   // shadow under the car
+        color.setInput(new DropShadow(18, 6, 6, Color.web("#000000", 0.6)));
         view.setEffect(color);
 
         return view;
@@ -362,7 +367,6 @@ public class WorldView {
         return ring;
     }
 
-    
     private Group makeFlame(int index) {
         flameOuter[index] = new Polygon(-40, -16, -40, 16, -110, 0);
         flameOuter[index].setFill(Color.web("#ff6d00"));
@@ -371,9 +375,8 @@ public class WorldView {
         flameInner[index].setFill(Color.web("#ffee58"));
 
         Group flame = new Group(flameOuter[index], flameInner[index]);
-        flame.setEffect(new DropShadow(25, Color.web("#ff9100")));
+        flame.setEffect(new DropShadow(14, Color.web("#ff9100")));
 
-        
         flameMove[index] = new Translate();
         flameTurn[index] = new Rotate();
         flame.getTransforms().addAll(flameMove[index], flameTurn[index]);
@@ -381,7 +384,6 @@ public class WorldView {
         return flame;
     }
 
-   
     private double wrap(double angle) {
         while (angle > 180) {
             angle = angle - 360;
@@ -392,7 +394,6 @@ public class WorldView {
         return angle;
     }
 
-    
     public void update(Race race, boolean together, int player, double screenX, double screenY) {
         for (int i = 0; i < 2; i++) {
             Vehicle car = race.getCar(i);
@@ -414,13 +415,11 @@ public class WorldView {
             }
         }
 
-       
         List<TrackObject> objects = track.getObjects();
         for (int i = 0; i < objects.size(); i++) {
             objectNodes.get(i).setVisible(objects.get(i).isActive());
         }
 
-       
         double targetX;
         double targetY;
         double targetZoom;
@@ -445,7 +444,6 @@ public class WorldView {
             }
         }
 
-       
         if (!started) {
             started = true;
             wasTogether = together;
@@ -483,7 +481,6 @@ public class WorldView {
             }
         }
 
-        
         move.setX(-camX);
         move.setY(-camY);
         zoom.setX(camZoom);
@@ -493,7 +490,6 @@ public class WorldView {
         shift.setY(camScreenY);
     }
 
-    // zoom used for the whole-track view, so the track fills the area it is drawn in
     public void setFitZoom(double fitZoom) {
         this.fitZoom = fitZoom;
     }
